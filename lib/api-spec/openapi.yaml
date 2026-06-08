@@ -1,22 +1,37 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Project & Resource Management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User management
+  - name: projects
+    description: Project management
+  - name: epics
+    description: Epic management
+  - name: issues
+    description: Issue management
+  - name: sprints
+    description: Sprint management
+  - name: worklogs
+    description: Work log tracking
+  - name: comments
+    description: Issue comments
+  - name: dashboard
+    description: Dashboard & analytics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +39,1263 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Users ───────────────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{userId}/capacity:
+    get:
+      operationId: getUserCapacity
+      tags: [users]
+      summary: Get user workload vs capacity for a date range
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Capacity report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserCapacity"
+
+  # ─── Projects ────────────────────────────────────────────────────────────────
+  /projects:
+    get:
+      operationId: listProjects
+      tags: [projects]
+      summary: List all projects
+      responses:
+        "200":
+          description: List of projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Project"
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get project by ID
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateProject
+      tags: [projects]
+      summary: Update a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+    delete:
+      operationId: deleteProject
+      tags: [projects]
+      summary: Delete a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /projects/{projectId}/stats:
+    get:
+      operationId: getProjectStats
+      tags: [projects]
+      summary: Get project statistics (issue counts by status, sprint velocity)
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Project stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectStats"
+
+  # ─── Epics ───────────────────────────────────────────────────────────────────
+  /projects/{projectId}/epics:
+    get:
+      operationId: listEpics
+      tags: [epics]
+      summary: List epics for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of epics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Epic"
+    post:
+      operationId: createEpic
+      tags: [epics]
+      summary: Create an epic
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EpicInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Epic"
+
+  /epics/{epicId}:
+    get:
+      operationId: getEpic
+      tags: [epics]
+      summary: Get epic by ID
+      parameters:
+        - name: epicId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Epic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Epic"
+    patch:
+      operationId: updateEpic
+      tags: [epics]
+      summary: Update an epic
+      parameters:
+        - name: epicId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EpicUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Epic"
+    delete:
+      operationId: deleteEpic
+      tags: [epics]
+      summary: Delete an epic
+      parameters:
+        - name: epicId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Sprints ─────────────────────────────────────────────────────────────────
+  /projects/{projectId}/sprints:
+    get:
+      operationId: listSprints
+      tags: [sprints]
+      summary: List sprints for a project
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of sprints
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Sprint"
+    post:
+      operationId: createSprint
+      tags: [sprints]
+      summary: Create a sprint
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SprintInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sprint"
+
+  /sprints/{sprintId}:
+    get:
+      operationId: getSprint
+      tags: [sprints]
+      summary: Get sprint by ID
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sprint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sprint"
+    patch:
+      operationId: updateSprint
+      tags: [sprints]
+      summary: Update a sprint
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SprintUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sprint"
+    delete:
+      operationId: deleteSprint
+      tags: [sprints]
+      summary: Delete a sprint
+      parameters:
+        - name: sprintId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Issues ──────────────────────────────────────────────────────────────────
+  /projects/{projectId}/issues:
+    get:
+      operationId: listIssues
+      tags: [issues]
+      summary: List issues for a project (with assignee & epic joined)
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: sprintId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: assigneeId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: epicId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IssueDetail"
+    post:
+      operationId: createIssue
+      tags: [issues]
+      summary: Create an issue
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueDetail"
+
+  /issues/{issueId}:
+    get:
+      operationId: getIssue
+      tags: [issues]
+      summary: Get issue by ID (full detail with comments and worklogs)
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Issue detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueDetail"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateIssue
+      tags: [issues]
+      summary: Update an issue (status, assignee, fields etc.)
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueDetail"
+    delete:
+      operationId: deleteIssue
+      tags: [issues]
+      summary: Delete an issue
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /issues/{issueId}/sprint:
+    patch:
+      operationId: assignIssueToSprint
+      tags: [issues]
+      summary: Assign or move issue to a sprint
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueSprintAssign"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IssueDetail"
+
+  # ─── Worklogs ─────────────────────────────────────────────────────────────────
+  /issues/{issueId}/worklogs:
+    get:
+      operationId: listWorklogs
+      tags: [worklogs]
+      summary: List worklogs for an issue
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Worklogs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Worklog"
+    post:
+      operationId: createWorklog
+      tags: [worklogs]
+      summary: Log work on an issue
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorklogInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Worklog"
+
+  /worklogs/{worklogId}:
+    delete:
+      operationId: deleteWorklog
+      tags: [worklogs]
+      summary: Delete a worklog entry
+      parameters:
+        - name: worklogId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Comments ─────────────────────────────────────────────────────────────────
+  /issues/{issueId}/comments:
+    get:
+      operationId: listComments
+      tags: [comments]
+      summary: List comments for an issue
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Comment"
+    post:
+      operationId: createComment
+      tags: [comments]
+      summary: Add a comment to an issue
+      parameters:
+        - name: issueId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  /comments/{commentId}:
+    delete:
+      operationId: deleteComment
+      tags: [comments]
+      summary: Delete a comment
+      parameters:
+        - name: commentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Dashboard / analytics ────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Global summary — total projects, open issues, sprints, recent activity
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/resource-capacity:
+    get:
+      operationId: getResourceCapacity
+      tags: [dashboard]
+      summary: All users capacity vs workload for current sprint / date range
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Resource capacity list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserCapacity"
+
+  /dashboard/timeline:
+    get:
+      operationId: getTimeline
+      tags: [dashboard]
+      summary: Epics and issues for Gantt/timeline view
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Timeline items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineData"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    # ── Users ──────────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, name, email, role, capacityPerWeekHours]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [Admin, PMO, Developer]
+        capacityPerWeekHours:
+          type: number
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    UserInput:
+      type: object
+      required: [name, email, role]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [Admin, PMO, Developer]
+        capacityPerWeekHours:
+          type: number
+        password:
+          type: string
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [Admin, PMO, Developer]
+        capacityPerWeekHours:
+          type: number
+        avatarUrl:
+          type: ["string", "null"]
+
+    UserCapacity:
+      type: object
+      required: [user, capacityHours, allocatedHours, remainingHours, utilizationPercent]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        capacityHours:
+          type: number
+        allocatedHours:
+          type: number
+        remainingHours:
+          type: number
+        utilizationPercent:
+          type: number
+        status:
+          type: string
+          enum: [under, at, over]
+
+    # ── Projects ───────────────────────────────────────────────────────────────
+    Project:
+      type: object
+      required: [id, name, key, status]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        key:
+          type: string
+        leadId:
+          type: ["integer", "null"]
+        lead:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/User"
+        status:
+          type: string
+          enum: [active, archived, planning]
+        createdAt:
+          type: string
+
+    ProjectInput:
+      type: object
+      required: [name, key]
+      properties:
+        name:
+          type: string
+        key:
+          type: string
+        leadId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [active, archived, planning]
+
+    ProjectUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        key:
+          type: string
+        leadId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [active, archived, planning]
+
+    ProjectStats:
+      type: object
+      required: [projectId, issueCounts, totalIssues, completedIssues, totalStoryPoints, completedStoryPoints]
+      properties:
+        projectId:
+          type: integer
+        totalIssues:
+          type: integer
+        completedIssues:
+          type: integer
+        totalStoryPoints:
+          type: integer
+        completedStoryPoints:
+          type: integer
+        issueCounts:
+          type: object
+          additionalProperties:
+            type: integer
+        sprintVelocity:
+          type: ["number", "null"]
+
+    # ── Epics ──────────────────────────────────────────────────────────────────
+    Epic:
+      type: object
+      required: [id, projectId, title, status]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        title:
+          type: string
+        color:
+          type: ["string", "null"]
+        targetStart:
+          type: ["string", "null"]
+        targetEnd:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, in_progress, done]
+
+    EpicInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        color:
+          type: ["string", "null"]
+        targetStart:
+          type: ["string", "null"]
+        targetEnd:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, in_progress, done]
+
+    EpicUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        color:
+          type: ["string", "null"]
+        targetStart:
+          type: ["string", "null"]
+        targetEnd:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, in_progress, done]
+
+    # ── Sprints ────────────────────────────────────────────────────────────────
+    Sprint:
+      type: object
+      required: [id, projectId, name, status]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        name:
+          type: string
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        goal:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, active, completed]
+
+    SprintInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        goal:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, active, completed]
+
+    SprintUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        goal:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [planned, active, completed]
+
+    # ── Issues ─────────────────────────────────────────────────────────────────
+    IssueDetail:
+      type: object
+      required: [id, projectId, type, status, title, reporterId]
+      properties:
+        id:
+          type: integer
+        projectId:
+          type: integer
+        issueKey:
+          type: string
+        epicId:
+          type: ["integer", "null"]
+        epic:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Epic"
+        type:
+          type: string
+          enum: [Task, Bug, Story]
+        status:
+          type: string
+          enum: [To Do, In Progress, In Review, Done]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        assigneeId:
+          type: ["integer", "null"]
+        assignee:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/User"
+        reporterId:
+          type: integer
+        reporter:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/User"
+        storyPoints:
+          type: ["integer", "null"]
+        estimatedHours:
+          type: ["number", "null"]
+        remainingHours:
+          type: ["number", "null"]
+        sprintIds:
+          type: array
+          items:
+            type: integer
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+        worklogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/Worklog"
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    IssueInput:
+      type: object
+      required: [type, title, reporterId]
+      properties:
+        epicId:
+          type: ["integer", "null"]
+        type:
+          type: string
+          enum: [Task, Bug, Story]
+        status:
+          type: string
+          enum: [To Do, In Progress, In Review, Done]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        assigneeId:
+          type: ["integer", "null"]
+        reporterId:
+          type: integer
+        storyPoints:
+          type: ["integer", "null"]
+        estimatedHours:
+          type: ["number", "null"]
+        remainingHours:
+          type: ["number", "null"]
+        sprintId:
+          type: ["integer", "null"]
+
+    IssueUpdate:
+      type: object
+      properties:
+        epicId:
+          type: ["integer", "null"]
+        type:
+          type: string
+          enum: [Task, Bug, Story]
+        status:
+          type: string
+          enum: [To Do, In Progress, In Review, Done]
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        assigneeId:
+          type: ["integer", "null"]
+        storyPoints:
+          type: ["integer", "null"]
+        estimatedHours:
+          type: ["number", "null"]
+        remainingHours:
+          type: ["number", "null"]
+
+    IssueSprintAssign:
+      type: object
+      required: [sprintId]
+      properties:
+        sprintId:
+          type: ["integer", "null"]
+
+    # ── Worklogs ───────────────────────────────────────────────────────────────
+    Worklog:
+      type: object
+      required: [id, issueId, userId, timeSpentHours, logDate]
+      properties:
+        id:
+          type: integer
+        issueId:
+          type: integer
+        userId:
+          type: integer
+        user:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/User"
+        timeSpentHours:
+          type: number
+        logDate:
+          type: string
+          format: date
+        description:
+          type: ["string", "null"]
+
+    WorklogInput:
+      type: object
+      required: [userId, timeSpentHours, logDate]
+      properties:
+        userId:
+          type: integer
+        timeSpentHours:
+          type: number
+        logDate:
+          type: string
+          format: date
+        description:
+          type: ["string", "null"]
+
+    # ── Comments ───────────────────────────────────────────────────────────────
+    Comment:
+      type: object
+      required: [id, issueId, userId, content, createdAt]
+      properties:
+        id:
+          type: integer
+        issueId:
+          type: integer
+        userId:
+          type: integer
+        user:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/User"
+        content:
+          type: string
+        createdAt:
+          type: string
+
+    CommentInput:
+      type: object
+      required: [userId, content]
+      properties:
+        userId:
+          type: integer
+        content:
+          type: string
+
+    # ── Dashboard ──────────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      required: [totalProjects, openIssues, activeSprints, teamMembers, recentIssues]
+      properties:
+        totalProjects:
+          type: integer
+        openIssues:
+          type: integer
+        activeSprints:
+          type: integer
+        teamMembers:
+          type: integer
+        issuesByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        issuesByType:
+          type: object
+          additionalProperties:
+            type: integer
+        recentIssues:
+          type: array
+          items:
+            $ref: "#/components/schemas/IssueDetail"
+
+    TimelineItem:
+      type: object
+      required: [id, type, title, startDate, endDate]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [epic, issue]
+        title:
+          type: string
+        color:
+          type: ["string", "null"]
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        status:
+          type: string
+        epicId:
+          type: ["integer", "null"]
+        assignee:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/User"
+
+    TimelineData:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineItem"
