@@ -29,6 +29,7 @@ import type {
   GetResourceCapacityParams,
   GetTimelineParams,
   GetUserCapacityParams,
+  GetVelocityParams,
   HealthStatus,
   IssueDetail,
   IssueInput,
@@ -47,6 +48,7 @@ import type {
   UserCapacity,
   UserInput,
   UserUpdate,
+  VelocityData,
   Worklog,
   WorklogInput
 } from './api.schemas';
@@ -2829,6 +2831,90 @@ export function useGetTimeline<TData = Awaited<ReturnType<typeof getTimeline>>, 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTimelineQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetVelocityUrl = (params?: GetVelocityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/dashboard/velocity?${stringifiedParams}` : `/api/dashboard/velocity`
+}
+
+/**
+ * @summary Story points completed vs committed per sprint, ordered chronologically
+ */
+export const getVelocity = async (params?: GetVelocityParams, options?: RequestInit): Promise<VelocityData> => {
+
+  return customFetch<VelocityData>(getGetVelocityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetVelocityQueryKey = (params?: GetVelocityParams,) => {
+    return [
+    `/api/dashboard/velocity`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetVelocityQueryOptions = <TData = Awaited<ReturnType<typeof getVelocity>>, TError = ErrorType<unknown>>(params?: GetVelocityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVelocity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetVelocityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getVelocity>>> = ({ signal }) => getVelocity(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getVelocity>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetVelocityQueryResult = NonNullable<Awaited<ReturnType<typeof getVelocity>>>
+export type GetVelocityQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Story points completed vs committed per sprint, ordered chronologically
+ */
+
+export function useGetVelocity<TData = Awaited<ReturnType<typeof getVelocity>>, TError = ErrorType<unknown>>(
+ params?: GetVelocityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getVelocity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetVelocityQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

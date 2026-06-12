@@ -15,6 +15,8 @@ import {
   GetResourceCapacityResponse,
   GetTimelineQueryParams,
   GetTimelineResponse,
+  GetVelocityQueryParams,
+  GetVelocityResponse,
 } from "@workspace/api-zod";
 import { serializeDates, nullifyIfEmpty } from "../lib/serialize";
 
@@ -228,6 +230,55 @@ router.get("/dashboard/timeline", async (req, res): Promise<void> => {
   );
 
   res.json(GetTimelineResponse.parse({ items: [...epicItems, ...issueItems] }));
+});
+
+router.get("/dashboard/velocity", async (req, res): Promise<void> => {
+  const query = GetVelocityQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+
+  const { projectId } = query.data;
+  const sprintConditions = projectId ? [eq(sprintsTable.projectId, projectId)] : [];
+  const sprints = await db
+    .select()
+    .from(sprintsTable)
+    .where(and(...sprintConditions))
+    .orderBy(sql`${sprintsTable.startDate} asc nulls last`, sprintsTable.id);
+
+  const rows = await db
+    .select({
+      sprintId: issueSprintMappingTable.sprintId,
+      committedPoints: sql<number>`coalesce(sum(${issuesTable.storyPoints}), 0)`,
+      completedPoints: sql<number>`coalesce(sum(${issuesTable.storyPoints}) filter (where ${issuesTable.status} = 'Done'), 0)`,
+    })
+    .from(issueSprintMappingTable)
+    .innerJoin(issuesTable, eq(issueSprintMappingTable.issueId, issuesTable.id))
+    .groupBy(issueSprintMappingTable.sprintId);
+
+  const pointsBySprint = new Map<number, { committedPoints: number; completedPoints: number }>();
+  for (const row of rows) {
+    pointsBySprint.set(row.sprintId, {
+      committedPoints: Number(row.committedPoints),
+      completedPoints: Number(row.completedPoints),
+    });
+  }
+
+  const items = sprints.map((s) => {
+    const points = pointsBySprint.get(s.id);
+    return {
+      sprintId: s.id,
+      sprintName: s.name,
+      startDate: s.startDate,
+      endDate: s.endDate,
+      status: s.status,
+      committedPoints: points?.committedPoints ?? 0,
+      completedPoints: points?.completedPoints ?? 0,
+    };
+  });
+
+  res.json(GetVelocityResponse.parse({ items }));
 });
 
 export default router;

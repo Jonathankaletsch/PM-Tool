@@ -797,6 +797,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/TimelineData"
 
+  /dashboard/velocity:
+    get:
+      operationId: getVelocity
+      tags: [dashboard]
+      summary: Story points completed vs committed per sprint, ordered chronologically
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Velocity per sprint
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VelocityData"
+
 components:
   schemas:
     HealthStatus:
@@ -1299,3 +1318,31 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TimelineItem"
+
+    VelocityItem:
+      type: object
+      required: [sprintId, sprintName, status, committedPoints, completedPoints]
+      properties:
+        sprintId:
+          type: integer
+        sprintName:
+          type: string
+        startDate:
+          type: ["string", "null"]
+        endDate:
+          type: ["string", "null"]
+        status:
+          type: string
+        committedPoints:
+          type: integer
+        completedPoints:
+          type: integer
+
+    VelocityData:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VelocityItem"

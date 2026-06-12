@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FolderKanban, AlertCircle, RefreshCw, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { VelocityChart } from "@/components/velocity-chart";
 
 export default function Dashboard() {
   const { data: summary, isLoading } = useGetDashboardSummary({
@@ -34,6 +35,8 @@ export default function Dashboard() {
         <StatCard title="Active Sprints" value={summary.activeSprints} icon={RefreshCw} />
         <StatCard title="Team Members" value={summary.teamMembers} icon={Users} />
       </div>
+
+      <VelocityChart />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card className="md:col-span-2 border-border bg-card">

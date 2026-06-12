@@ -1059,3 +1059,23 @@ export const GetTimelineResponse = zod.object({
 })
 
 
+/**
+ * @summary Story points completed vs committed per sprint, ordered chronologically
+ */
+export const GetVelocityQueryParams = zod.object({
+  "projectId": zod.coerce.number().nullish()
+})
+
+export const GetVelocityResponse = zod.object({
+  "items": zod.array(zod.object({
+  "sprintId": zod.number(),
+  "sprintName": zod.string(),
+  "startDate": zod.string().nullish(),
+  "endDate": zod.string().nullish(),
+  "status": zod.string(),
+  "committedPoints": zod.number(),
+  "completedPoints": zod.number()
+}))
+})
+
+

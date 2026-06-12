@@ -479,6 +479,22 @@ export interface TimelineData {
   items: TimelineItem[];
 }
 
+export interface VelocityItem {
+  sprintId: number;
+  sprintName: string;
+  /** @nullable */
+  startDate?: string | null;
+  /** @nullable */
+  endDate?: string | null;
+  status: string;
+  committedPoints: number;
+  completedPoints: number;
+}
+
+export interface VelocityData {
+  items: VelocityItem[];
+}
+
 export type GetUserCapacityParams = {
 startDate: string;
 endDate: string;
@@ -512,5 +528,12 @@ export type GetTimelineParams = {
 projectId?: number | null;
 startDate: string;
 endDate: string;
+};
+
+export type GetVelocityParams = {
+/**
+ * @nullable
+ */
+projectId?: number | null;
 };
 
