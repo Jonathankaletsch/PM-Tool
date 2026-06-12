@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { useGetIssue, useUpdateIssue, useCreateComment, useListUsers } from "@workspace/api-client-react";
+import { useEffect, useState } from "react";
+import {
+  useGetIssue,
+  useUpdateIssue,
+  useCreateComment,
+  useListUsers,
+  getGetIssueQueryKey,
+} from "@workspace/api-client-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +20,7 @@ import { Clock, Calendar, MessageSquare, AlignLeft, Zap, User } from "lucide-rea
 interface IssueDrawerProps {
   issueId: number | null;
   onClose: () => void;
-  queryKey?: unknown[];
+  queryKey?: readonly unknown[];
 }
 
 const STATUS_OPTIONS = ["To Do", "In Progress", "In Review", "Done"] as const;
@@ -39,17 +45,30 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
   const [comment, setComment] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
 
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftDescription, setDraftDescription] = useState("");
+  const [draftPoints, setDraftPoints] = useState("");
+
   const { data: issue, isLoading } = useGetIssue(issueId!, {
-    query: { enabled: !!issueId },
+    query: { enabled: !!issueId, queryKey: getGetIssueQueryKey(issueId!) },
   });
 
   const { data: users } = useListUsers();
+
+  // Re-sync the inline-edit drafts whenever a different issue loads.
+  useEffect(() => {
+    if (issue) {
+      setDraftTitle(issue.title);
+      setDraftDescription(issue.description ?? "");
+      setDraftPoints(issue.storyPoints != null ? String(issue.storyPoints) : "");
+    }
+  }, [issue?.id]);
 
   const { mutateAsync: updateIssue } = useUpdateIssue({
     mutation: {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: queryKey as any });
-        qc.invalidateQueries({ queryKey: ["/api/issues", issueId] });
+        if (issueId) qc.invalidateQueries({ queryKey: getGetIssueQueryKey(issueId) });
       },
     },
   });
@@ -77,6 +96,34 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
     });
   };
 
+  const handleTitleBlur = () => {
+    if (!issue) return;
+    const v = draftTitle.trim();
+    if (!v || v === issue.title) {
+      setDraftTitle(issue.title);
+      return;
+    }
+    updateIssue({ issueId: issue.id, data: { title: v } });
+  };
+
+  const handleDescriptionBlur = () => {
+    if (!issue) return;
+    if (draftDescription === (issue.description ?? "")) return;
+    updateIssue({ issueId: issue.id, data: { description: draftDescription || null } });
+  };
+
+  const handlePointsBlur = () => {
+    if (!issue) return;
+    const raw = draftPoints.trim();
+    const parsed = raw === "" ? null : Number(raw);
+    if (parsed !== null && (!Number.isFinite(parsed) || parsed < 0)) {
+      setDraftPoints(issue.storyPoints != null ? String(issue.storyPoints) : "");
+      return;
+    }
+    if (parsed === (issue.storyPoints ?? null)) return;
+    updateIssue({ issueId: issue.id, data: { storyPoints: parsed } });
+  };
+
   const handleCommentSubmit = async () => {
     if (!issue || !comment.trim()) return;
     setSubmittingComment(true);
@@ -100,7 +147,21 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
                 <Badge className={`text-xs border ${TYPE_COLORS[issue.type] ?? ""}`} variant="outline">{issue.type}</Badge>
                 <Badge className={`text-xs border ${STATUS_COLORS[issue.status] ?? ""}`} variant="outline">{issue.status}</Badge>
               </div>
-              <SheetTitle className="text-left text-xl leading-snug">{issue.title}</SheetTitle>
+              <SheetTitle className="text-left text-xl leading-snug">
+                <input
+                  value={draftTitle}
+                  onChange={(e) => setDraftTitle(e.target.value)}
+                  onBlur={handleTitleBlur}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                    if (e.key === "Escape") {
+                      setDraftTitle(issue.title);
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  className="w-full bg-transparent text-xl font-semibold leading-snug rounded-md -mx-2 px-2 py-1 hover:bg-accent/40 focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary/50 transition-colors"
+                />
+              </SheetTitle>
             </SheetHeader>
 
             <div className="p-6 space-y-6">
@@ -141,9 +202,20 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
               <div className="grid grid-cols-3 gap-3">
                 <div className="p-3 rounded-lg bg-background border border-border flex items-center gap-2">
                   <Zap className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">Points</p>
-                    <p className="text-sm font-semibold">{issue.storyPoints ?? "—"}</p>
+                    <input
+                      type="number"
+                      min={0}
+                      value={draftPoints}
+                      onChange={(e) => setDraftPoints(e.target.value)}
+                      onBlur={handlePointsBlur}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") e.currentTarget.blur();
+                      }}
+                      placeholder="—"
+                      className="w-full bg-transparent text-sm font-semibold rounded px-1 -mx-1 hover:bg-accent/40 focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary/50 transition-colors"
+                    />
                   </div>
                 </div>
                 <div className="p-3 rounded-lg bg-background border border-border flex items-center gap-2">
@@ -167,26 +239,29 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
                   <span className="text-xs text-muted-foreground">Epic:</span>
                   <div
                     className="flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium"
-                    style={{ backgroundColor: `${issue.epic.color}22`, color: issue.epic.color }}
+                    style={{ backgroundColor: `${issue.epic.color ?? "#6366f1"}22`, color: issue.epic.color ?? undefined }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: issue.epic.color }} />
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: issue.epic.color ?? undefined }} />
                     {issue.epic.title}
                   </div>
                 </div>
               )}
 
               {/* Description */}
-              {issue.description && (
-                <div>
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <AlignLeft className="w-3.5 h-3.5 text-muted-foreground" />
-                    <span className="text-xs font-medium text-muted-foreground">Description</span>
-                  </div>
-                  <p className="text-sm text-foreground/90 bg-background rounded-md p-3 border border-border leading-relaxed whitespace-pre-wrap">
-                    {issue.description}
-                  </p>
+              <div>
+                <div className="flex items-center gap-1.5 mb-2">
+                  <AlignLeft className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span className="text-xs font-medium text-muted-foreground">Description</span>
                 </div>
-              )}
+                <Textarea
+                  value={draftDescription}
+                  onChange={(e) => setDraftDescription(e.target.value)}
+                  onBlur={handleDescriptionBlur}
+                  placeholder="Add a description..."
+                  rows={4}
+                  className="text-sm text-foreground/90 bg-background border-border leading-relaxed resize-none focus-visible:ring-1 focus-visible:ring-primary/50"
+                />
+              </div>
 
               {/* Reporter */}
               {issue.reporter && (

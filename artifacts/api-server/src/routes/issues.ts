@@ -327,11 +327,14 @@ router.patch("/issues/:issueId", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [updated] = await db
-    .update(issuesTable)
-    .set({ ...parsed.data, updatedAt: new Date() })
-    .where(eq(issuesTable.id, params.data.issueId))
-    .returning();
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(issuesTable)
+      .set({ ...parsed.data, updatedAt: new Date() })
+      .where(eq(issuesTable.id, params.data.issueId))
+      .returning();
+    return row;
+  });
   if (!updated) {
     res.status(404).json({ error: "Issue not found" });
     return;
@@ -364,11 +367,12 @@ router.patch("/issues/:issueId/sprint", async (req, res): Promise<void> => {
   const { issueId } = params.data;
   const { sprintId } = parsed.data;
 
-  await db.delete(issueSprintMappingTable).where(eq(issueSprintMappingTable.issueId, issueId));
-
-  if (sprintId != null) {
-    await db.insert(issueSprintMappingTable).values({ issueId, sprintId }).onConflictDoNothing();
-  }
+  await db.transaction(async (tx) => {
+    await tx.delete(issueSprintMappingTable).where(eq(issueSprintMappingTable.issueId, issueId));
+    if (sprintId != null) {
+      await tx.insert(issueSprintMappingTable).values({ issueId, sprintId }).onConflictDoNothing();
+    }
+  });
 
   const detail = await buildIssueDetail(issueId);
   if (!detail) {

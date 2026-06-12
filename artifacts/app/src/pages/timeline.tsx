@@ -104,17 +104,22 @@ function GanttRow({
   );
 }
 
+const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+
 export default function Timeline() {
   const [projectFilter, setProjectFilter] = useState<string>("all");
   const { data: projects } = useListProjects();
-  const { data: timeline, isLoading } = useGetTimeline({
-    projectId: projectFilter !== "all" ? Number(projectFilter) : undefined,
-  });
 
   const today = new Date();
   const rangeStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const rangeEnd = new Date(today.getFullYear(), today.getMonth() + 4, 0);
   const totalDays = Math.ceil((rangeEnd.getTime() - rangeStart.getTime()) / 86400000);
+
+  const { data: timeline, isLoading } = useGetTimeline({
+    projectId: projectFilter !== "all" ? Number(projectFilter) : undefined,
+    startDate: toISODate(rangeStart),
+    endDate: toISODate(rangeEnd),
+  });
 
   const monthHeaders: { label: string; widthPct: number }[] = [];
   let cursor = new Date(rangeStart);
@@ -195,10 +200,10 @@ export default function Timeline() {
                           key={`epic-${item.id}`}
                           title={item.title}
                           type="epic"
-                          color={item.color}
-                          startDate={item.startDate}
-                          endDate={item.endDate}
-                          status={item.status}
+                          color={item.color ?? null}
+                          startDate={item.startDate ?? null}
+                          endDate={item.endDate ?? null}
+                          status={item.status ?? ""}
                           rangeStart={rangeStart}
                           totalDays={totalDays}
                         />
@@ -215,9 +220,9 @@ export default function Timeline() {
                           title={item.title}
                           type="issue"
                           color={null}
-                          startDate={item.startDate}
-                          endDate={item.endDate}
-                          status={item.status}
+                          startDate={item.startDate ?? null}
+                          endDate={item.endDate ?? null}
+                          status={item.status ?? ""}
                           assigneeName={item.assignee?.name}
                           rangeStart={rangeStart}
                           totalDays={totalDays}

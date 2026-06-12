@@ -30,8 +30,13 @@ function CapacityBar({ pct, status }: { pct: number; status: string }) {
   );
 }
 
+const toISODate = (d: Date) => d.toISOString().slice(0, 10);
+
 export default function ResourcePlanner() {
-  const { data: capacity, isLoading } = useGetResourceCapacity({});
+  const today = new Date();
+  const startDate = toISODate(new Date(today.getFullYear(), today.getMonth(), 1));
+  const endDate = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  const { data: capacity, isLoading } = useGetResourceCapacity({ startDate, endDate });
 
   if (isLoading) {
     return (
@@ -118,14 +123,14 @@ export default function ResourcePlanner() {
                       </span>
                       <Badge
                         variant="outline"
-                        className={`text-[10px] border ${statusBadge[c.status] ?? ""}`}
+                        className={`text-[10px] border ${statusBadge[c.status ?? ""] ?? ""}`}
                       >
-                        {statusLabel[c.status] ?? c.status}
+                        {statusLabel[c.status ?? ""] ?? c.status}
                       </Badge>
                       <span className="text-sm font-bold font-mono w-10 text-right">{c.utilizationPercent}%</span>
                     </div>
                   </div>
-                  <CapacityBar pct={c.utilizationPercent} status={c.status} />
+                  <CapacityBar pct={c.utilizationPercent} status={c.status ?? ""} />
                   {c.remainingHours > 0 && (
                     <p className="text-xs text-muted-foreground text-right">
                       {c.remainingHours}h remaining capacity

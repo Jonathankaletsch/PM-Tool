@@ -95,8 +95,8 @@ export const GetUserCapacityParams = zod.object({
 })
 
 export const GetUserCapacityQueryParams = zod.object({
-  "startDate": zod.date(),
-  "endDate": zod.date()
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date()
 })
 
 export const GetUserCapacityResponse = zod.object({
@@ -1004,8 +1004,8 @@ export const GetDashboardSummaryResponse = zod.object({
  * @summary All users capacity vs workload for current sprint / date range
  */
 export const GetResourceCapacityQueryParams = zod.object({
-  "startDate": zod.date().optional(),
-  "endDate": zod.date().optional()
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date()
 })
 
 export const GetResourceCapacityResponseItem = zod.object({
@@ -1032,8 +1032,8 @@ export const GetResourceCapacityResponse = zod.array(GetResourceCapacityResponse
  */
 export const GetTimelineQueryParams = zod.object({
   "projectId": zod.coerce.number().nullish(),
-  "startDate": zod.date().optional(),
-  "endDate": zod.date().optional()
+  "startDate": zod.coerce.date(),
+  "endDate": zod.coerce.date()
 })
 
 export const GetTimelineResponse = zod.object({
