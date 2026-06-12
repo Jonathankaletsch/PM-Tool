@@ -1,4 +1,4 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
@@ -30,5 +30,28 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  const pgErr = extractPostgresError(err);
+  if (pgErr && pgErr.code === "23503") {
+    const detail = pgErr.detail ?? "A referenced record does not exist.";
+    res.status(400).json({ error: `Foreign key violation: ${detail}` });
+    return;
+  }
+  logger.error(err);
+  res.status(500).json({ error: "Internal server error" });
+});
+
+type PostgresError = { code: string; detail?: string };
+
+function extractPostgresError(err: unknown): PostgresError | null {
+  if (typeof err !== "object" || err === null) return null;
+  if ("code" in err) return err as PostgresError;
+  const cause = (err as { cause?: unknown }).cause;
+  if (typeof cause === "object" && cause !== null && "code" in cause) {
+    return cause as PostgresError;
+  }
+  return null;
+}
 
 export default app;
