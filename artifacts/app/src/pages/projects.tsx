@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { NewProjectDialog } from "@/components/new-project-dialog";
 
 export default function Projects() {
   const { data: projects, isLoading } = useListProjects({
@@ -17,10 +17,7 @@ export default function Projects() {
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Projects</h1>
-        <Button>
-          <Plus className="w-4 h-4 mr-2" />
-          New Project
-        </Button>
+        <NewProjectDialog />
       </div>
 
       {isLoading ? (
