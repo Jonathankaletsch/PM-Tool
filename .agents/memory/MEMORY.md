@@ -1,3 +1,4 @@
 - [Orval date query params](orval-date-coerce.md) — `format: date` query/path params need 'date' in orval zod coerce list, else zod.date() 400s all string input.
 - [Monorepo libs must be built](monorepo-libs-build.md) — run `pnpm run typecheck:libs` (tsc --build) before app typecheck; libs aren't prebuilt.
 - [Kanban swimlane membership](kanban-swimlane-ids.md) — lane filtering must use ID fields (assigneeId/epicId), not relational objects, so optimistic patches reflect instantly.
+- [api-server test isolation](api-server-tests.md) — vitest runs on a separate test DB; set DATABASE_URL before @workspace/db imports, push-force schema in globalSetup.
