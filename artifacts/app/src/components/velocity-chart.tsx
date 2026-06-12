@@ -1,6 +1,18 @@
-import { useGetVelocity, getGetVelocityQueryKey } from "@workspace/api-client-react";
+import { useState } from "react";
+import {
+  useGetVelocity,
+  getGetVelocityQueryKey,
+  useListProjects,
+} from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   ChartContainer,
   ChartTooltip,
@@ -22,17 +34,40 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
+const ALL_PROJECTS = "all";
+
 export function VelocityChart() {
-  const { data, isLoading } = useGetVelocity(undefined, {
+  const [selectedProject, setSelectedProject] = useState<string>(ALL_PROJECTS);
+
+  const { data: projects } = useListProjects();
+
+  const projectId =
+    selectedProject === ALL_PROJECTS ? null : Number(selectedProject);
+  const params = projectId != null ? { projectId } : undefined;
+
+  const { data, isLoading } = useGetVelocity(params, {
     query: {
-      queryKey: getGetVelocityQueryKey(),
+      queryKey: getGetVelocityQueryKey(params),
     },
   });
 
   return (
     <Card className="border-border bg-card">
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
         <CardTitle>Sprint Velocity</CardTitle>
+        <Select value={selectedProject} onValueChange={setSelectedProject}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="All projects" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_PROJECTS}>All projects</SelectItem>
+            {projects?.map((project) => (
+              <SelectItem key={project.id} value={String(project.id)}>
+                {project.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </CardHeader>
       <CardContent>
         {isLoading ? (
