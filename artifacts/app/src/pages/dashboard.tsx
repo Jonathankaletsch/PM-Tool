@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useGetDashboardSummary, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,9 +7,15 @@ import { Badge } from "@/components/ui/badge";
 import { VelocityChart } from "@/components/velocity-chart";
 
 export default function Dashboard() {
-  const { data: summary, isLoading } = useGetDashboardSummary({
+  const today = new Date();
+  const initialStart = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10);
+  const initialEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().slice(0, 10);
+  const [startDate, setStartDate] = useState(initialStart);
+  const [endDate, setEndDate] = useState(initialEnd);
+  const params = { startDate, endDate };
+  const { data: summary, isLoading } = useGetDashboardSummary(params, {
     query: {
-      queryKey: getGetDashboardSummaryQueryKey()
+      queryKey: getGetDashboardSummaryQueryKey(params)
     }
   });
 
@@ -27,7 +34,22 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-muted-foreground mt-1">A focused view of work in the selected period.</p>
+        </div>
+        <div className="flex items-end gap-2">
+          <label className="text-xs text-muted-foreground">
+            From
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" />
+          </label>
+          <label className="text-xs text-muted-foreground">
+            To
+            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="mt-1 block h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground" />
+          </label>
+        </div>
+      </div>
       
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <StatCard title="Active Projects" value={summary.totalProjects} icon={FolderKanban} />

@@ -38,6 +38,13 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     res.status(400).json({ error: `Foreign key violation: ${detail}` });
     return;
   }
+  if (pgErr && pgErr.code === "23505") {
+    const detail = pgErr.detail ?? "";
+    const field = detail.match(/\(([^)]+)\)=/)?.[1];
+    const fieldLabel = field === "key" ? "project key" : field === "email" ? "email address" : "record";
+    res.status(409).json({ error: `A ${fieldLabel} already exists.` });
+    return;
+  }
   logger.error(err);
   res.status(500).json({ error: "Internal server error" });
 });

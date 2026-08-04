@@ -8,7 +8,7 @@ import {
   CreateWorklogBody,
   DeleteWorklogParams,
 } from "@workspace/api-zod";
-import { serializeDates, nullifyIfEmpty } from "../lib/serialize";
+import { serializeDates, nullifyIfEmpty, dateOnly } from "../lib/serialize";
 
 const router: IRouter = Router();
 
@@ -59,7 +59,7 @@ router.post("/issues/:issueId/worklogs", async (req, res): Promise<void> => {
   }
   const [worklog] = await db
     .insert(worklogsTable)
-    .values({ ...parsed.data, issueId: params.data.issueId })
+    .values({ ...parsed.data, logDate: dateOnly(parsed.data.logDate)!, issueId: params.data.issueId })
     .returning();
 
   const [withUser] = await db

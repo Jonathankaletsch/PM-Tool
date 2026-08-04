@@ -11,6 +11,7 @@ import {
 } from "@workspace/db";
 import {
   GetDashboardSummaryResponse,
+  GetDashboardSummaryQueryParams,
   GetResourceCapacityQueryParams,
   GetResourceCapacityResponse,
   GetTimelineQueryParams,
@@ -18,23 +19,50 @@ import {
   GetVelocityQueryParams,
   GetVelocityResponse,
 } from "@workspace/api-zod";
-import { serializeDates, nullifyIfEmpty } from "../lib/serialize";
+import { serializeDates, nullifyIfEmpty, dateOnly } from "../lib/serialize";
 
 const router: IRouter = Router();
 
-router.get("/dashboard/summary", async (_req, res): Promise<void> => {
-  const [totalProjects] = await db.select({ count: sql<number>`count(*)` }).from(projectsTable);
+router.get("/dashboard/summary", async (req, res): Promise<void> => {
+  const query = GetDashboardSummaryQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const startDate = dateOnly(query.data.startDate);
+  const endDate = dateOnly(query.data.endDate);
+  const issueRange = startDate && endDate
+    ? sql`coalesce(${issuesTable.targetStart}, ${issuesTable.createdAt}::date) <= ${endDate}
+      and coalesce(${issuesTable.targetEnd}, ${issuesTable.updatedAt}::date) >= ${startDate}`
+    : undefined;
+  const issueFilter = issueRange ? [issueRange] : [];
+  const projectCountQuery = db
+    .select({ count: sql<number>`count(distinct ${issuesTable.projectId})` })
+    .from(issuesTable)
+    .where(and(...issueFilter));
+  const [totalProjects] = startDate && endDate
+    ? await projectCountQuery
+    : await db.select({ count: sql<number>`count(*)` }).from(projectsTable);
   const [openIssues] = await db
     .select({ count: sql<number>`count(*)` })
     .from(issuesTable)
-    .where(sql`${issuesTable.status} != 'Done'`);
+    .where(and(sql`${issuesTable.status} != 'Done'`, ...issueFilter));
+  const sprintFilter = startDate && endDate
+    ? sql`coalesce(${sprintsTable.startDate}, ${startDate}) <= ${endDate}
+      and coalesce(${sprintsTable.endDate}, ${endDate}) >= ${startDate}`
+    : undefined;
   const [activeSprints] = await db
     .select({ count: sql<number>`count(*)` })
     .from(sprintsTable)
-    .where(eq(sprintsTable.status, "active"));
+    .where(and(eq(sprintsTable.status, "active"), ...(sprintFilter ? [sprintFilter] : [])));
   const [teamMembers] = await db.select({ count: sql<number>`count(*)` }).from(usersTable);
 
-  const issues = await db.select().from(issuesTable).orderBy(issuesTable.createdAt).limit(100);
+  const issues = await db
+    .select()
+    .from(issuesTable)
+    .where(and(...issueFilter))
+    .orderBy(issuesTable.createdAt)
+    .limit(100);
   const issuesByStatus: Record<string, number> = {};
   const issuesByType: Record<string, number> = {};
   for (const issue of issues) {
@@ -57,6 +85,8 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
       storyPoints: issuesTable.storyPoints,
       estimatedHours: issuesTable.estimatedHours,
       remainingHours: issuesTable.remainingHours,
+      targetStart: issuesTable.targetStart,
+      targetEnd: issuesTable.targetEnd,
       createdAt: issuesTable.createdAt,
       updatedAt: issuesTable.updatedAt,
       assignee: {
@@ -91,6 +121,7 @@ router.get("/dashboard/summary", async (_req, res): Promise<void> => {
     .leftJoin(sql`users a`, sql`a.id = ${issuesTable.assigneeId}`)
     .leftJoin(sql`users r`, sql`r.id = ${issuesTable.reporterId}`)
     .leftJoin(epicsTable, eq(issuesTable.epicId, epicsTable.id))
+    .where(and(...issueFilter))
     .orderBy(sql`${issuesTable.updatedAt} desc`)
     .limit(10);
 
@@ -138,6 +169,8 @@ router.get("/dashboard/resource-capacity", async (req, res): Promise<void> => {
   }
 
   const users = await db.select().from(usersTable).orderBy(usersTable.name);
+  const capacityStart = dateOnly(query.data.startDate)!;
+  const capacityEnd = dateOnly(query.data.endDate)!;
 
   const capacities = await Promise.all(
     users.map(async (user) => {
@@ -147,7 +180,14 @@ router.get("/dashboard/resource-capacity", async (req, res): Promise<void> => {
         .where(
           and(
             eq(issuesTable.assigneeId, user.id),
-            sql`${issuesTable.status} != 'Done'`
+            sql`${issuesTable.status} != 'Done'`,
+            sql`(
+              (${issuesTable.targetStart} is null and ${issuesTable.targetEnd} is null)
+              or (
+                coalesce(${issuesTable.targetStart}, ${issuesTable.createdAt}::date) <= ${capacityEnd}
+                and coalesce(${issuesTable.targetEnd}, ${issuesTable.updatedAt}::date) >= ${capacityStart}
+              )
+            )`
           )
         );
       const allocatedHours = Number(result[0]?.total ?? 0);
@@ -171,7 +211,13 @@ router.get("/dashboard/timeline", async (req, res): Promise<void> => {
   }
 
   const { projectId } = query.data;
-  const epicConditions = projectId ? [eq(epicsTable.projectId, projectId)] : [];
+  const rangeStart = dateOnly(query.data.startDate)!;
+  const rangeEnd = dateOnly(query.data.endDate)!;
+  const epicConditions = [
+    ...(projectId ? [eq(epicsTable.projectId, projectId)] : []),
+    sql`(${epicsTable.targetStart} is null or ${epicsTable.targetStart} <= ${rangeEnd})
+      and (${epicsTable.targetEnd} is null or ${epicsTable.targetEnd} >= ${rangeStart})`,
+  ];
   const epics = await db
     .select()
     .from(epicsTable)
@@ -190,7 +236,11 @@ router.get("/dashboard/timeline", async (req, res): Promise<void> => {
     assignee: null,
   }));
 
-  const issueConditions = projectId ? [eq(issuesTable.projectId, projectId)] : [];
+  const issueConditions = [
+    ...(projectId ? [eq(issuesTable.projectId, projectId)] : []),
+    sql`coalesce(${issuesTable.targetStart}, ${issuesTable.createdAt}::date) <= ${rangeEnd}
+      and coalesce(${issuesTable.targetEnd}, ${issuesTable.updatedAt}::date) >= ${rangeStart}`,
+  ];
   const issuesWithAssignee = await db
     .select({
       id: issuesTable.id,
@@ -199,6 +249,8 @@ router.get("/dashboard/timeline", async (req, res): Promise<void> => {
       status: issuesTable.status,
       createdAt: issuesTable.createdAt,
       updatedAt: issuesTable.updatedAt,
+      targetStart: issuesTable.targetStart,
+      targetEnd: issuesTable.targetEnd,
       assignee: {
         id: usersTable.id,
         name: usersTable.name,
@@ -221,8 +273,8 @@ router.get("/dashboard/timeline", async (req, res): Promise<void> => {
       type: "issue" as const,
       title: i.title,
       color: null,
-      startDate: i.createdAt ? new Date(i.createdAt).toISOString().substring(0, 10) : null,
-      endDate: i.updatedAt ? new Date(i.updatedAt).toISOString().substring(0, 10) : null,
+       startDate: i.targetStart ?? (i.createdAt ? new Date(i.createdAt).toISOString().substring(0, 10) : null),
+       endDate: i.targetEnd ?? (i.updatedAt ? new Date(i.updatedAt).toISOString().substring(0, 10) : null),
       status: i.status,
       epicId: i.epicId,
       assignee: nullifyIfEmpty(i.assignee),

@@ -48,6 +48,8 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
   const [draftTitle, setDraftTitle] = useState("");
   const [draftDescription, setDraftDescription] = useState("");
   const [draftPoints, setDraftPoints] = useState("");
+  const [draftStart, setDraftStart] = useState("");
+  const [draftEnd, setDraftEnd] = useState("");
 
   const { data: issue, isLoading } = useGetIssue(issueId!, {
     query: { enabled: !!issueId, queryKey: getGetIssueQueryKey(issueId!) },
@@ -61,6 +63,8 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
       setDraftTitle(issue.title);
       setDraftDescription(issue.description ?? "");
       setDraftPoints(issue.storyPoints != null ? String(issue.storyPoints) : "");
+      setDraftStart(issue.targetStart ?? "");
+      setDraftEnd(issue.targetEnd ?? "");
     }
   }, [issue?.id]);
 
@@ -122,6 +126,15 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
     }
     if (parsed === (issue.storyPoints ?? null)) return;
     updateIssue({ issueId: issue.id, data: { storyPoints: parsed } });
+  };
+
+  const saveDate = (field: "targetStart" | "targetEnd", value: string) => {
+    if (!issue) return;
+    const previous = issue[field] ?? "";
+    if (value === previous) return;
+    if (field === "targetStart") setDraftStart(value);
+    else setDraftEnd(value);
+    updateIssue({ issueId: issue.id, data: { [field]: value || null } });
   };
 
   const handleCommentSubmit = async () => {
@@ -232,6 +245,29 @@ export default function IssueDrawer({ issueId, onClose, queryKey }: IssueDrawerP
                     <p className="text-sm font-semibold">{issue.remainingHours ? `${issue.remainingHours}h` : "—"}</p>
                   </div>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs text-muted-foreground">
+                  Start date
+                  <input
+                    type="date"
+                    value={draftStart}
+                    onChange={(e) => setDraftStart(e.target.value)}
+                    onBlur={(e) => saveDate("targetStart", e.target.value)}
+                    className="mt-1 block h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  End date
+                  <input
+                    type="date"
+                    value={draftEnd}
+                    onChange={(e) => setDraftEnd(e.target.value)}
+                    onBlur={(e) => saveDate("targetEnd", e.target.value)}
+                    className="mt-1 block h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground"
+                  />
+                </label>
               </div>
 
               {issue.epic && (

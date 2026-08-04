@@ -18,6 +18,7 @@ import {
   getGetProjectQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { issuePatchFromDrop } from "@/lib/board-dnd";
 import { useAppStore } from "@/store/app-store";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,8 @@ function CreateIssueDialog({ open, onClose, projectId, sprintId, epicOptions }: 
   const [type, setType] = useState<"Task" | "Bug" | "Story">("Task");
   const [epicId, setEpicId] = useState<string>("");
   const [storyPoints, setStoryPoints] = useState("");
+  const [targetStart, setTargetStart] = useState("");
+  const [targetEnd, setTargetEnd] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const { mutateAsync: createIssue } = useCreateIssue({
@@ -122,6 +125,8 @@ function CreateIssueDialog({ open, onClose, projectId, sprintId, epicOptions }: 
           reporterId: 1,
           epicId: epicId ? Number(epicId) : null,
           storyPoints: storyPoints ? Number(storyPoints) : null,
+          targetStart: targetStart || null,
+          targetEnd: targetEnd || null,
           sprintId: sprintId ?? null,
         },
       });
@@ -130,6 +135,8 @@ function CreateIssueDialog({ open, onClose, projectId, sprintId, epicOptions }: 
       setType("Task");
       setEpicId("");
       setStoryPoints("");
+      setTargetStart("");
+      setTargetEnd("");
       onClose();
     } finally {
       setSubmitting(false);
@@ -179,6 +186,16 @@ function CreateIssueDialog({ open, onClose, projectId, sprintId, epicOptions }: 
               className="bg-background border-border"
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Start date</label>
+              <Input type="date" value={targetStart} onChange={(e) => setTargetStart(e.target.value)} className="bg-background border-border" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">End date</label>
+              <Input type="date" value={targetEnd} onChange={(e) => setTargetEnd(e.target.value)} className="bg-background border-border" />
+            </div>
+          </div>
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">Description</label>
             <Textarea
@@ -197,7 +214,7 @@ function CreateIssueDialog({ open, onClose, projectId, sprintId, epicOptions }: 
                   <SelectValue placeholder="No epic" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No epic</SelectItem>
+                  <SelectItem value={NO_EPIC}>No epic</SelectItem>
                   {epicOptions.map((e) => (
                     <SelectItem key={e.id} value={String(e.id)}>
                       {e.title}
@@ -385,23 +402,8 @@ function KanbanBoard({
   const swimlanes = buildSwimlanes(issues, groupBy);
 
   const onDragEnd = (result: DropResult) => {
-    const { destination, source, draggableId } = result;
-    if (!destination) return;
-    if (destination.droppableId === source.droppableId && destination.index === source.index) return;
-
-    const [destStatus, destLane] = destination.droppableId.split("::");
-    const [, srcLane] = source.droppableId.split("::");
-
-    const data: Record<string, unknown> = { status: destStatus };
-    if (destLane !== srcLane) {
-      if (groupBy === "assignee") {
-        data.assigneeId = destLane === "unassigned" ? null : Number(destLane);
-      } else if (groupBy === "epic") {
-        data.epicId = destLane === "none" ? null : Number(destLane);
-      }
-    }
-
-    updateIssue({ issueId: Number(draggableId), data: data as any });
+    const patch = issuePatchFromDrop(result, groupBy);
+    if (patch) updateIssue({ issueId: patch.issueId, data: patch.data as any });
   };
 
   return (
@@ -765,6 +767,7 @@ function EpicsView({
 }
 
 const VALID_TABS = ["board", "backlog", "sprints", "epics"];
+const NO_EPIC = "none";
 
 export default function ProjectDetail() {
   const [, params] = useRoute("/projects/:projectId/*?");

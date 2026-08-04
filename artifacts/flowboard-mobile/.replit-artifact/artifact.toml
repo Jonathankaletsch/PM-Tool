@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "FlowBoard Mobile"
+description = "A native mobile companion for FlowBoard that lets project teams review projects, scan issue backlogs, and update issue status while away from their desks."
+version = "1.0.0"
+id = "artifacts/flowboard-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/mobile/" ]
+localPort = 19001
+
+[services.development]
+run = "pnpm --filter @workspace/flowboard-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/flowboard-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/flowboard-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "19001"
+BASE_PATH = "/mobile/"

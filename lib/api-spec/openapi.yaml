@@ -730,6 +730,19 @@ paths:
       operationId: getDashboardSummary
       tags: [dashboard]
       summary: Global summary — total projects, open issues, sprints, recent activity
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
       responses:
         "200":
           description: Summary
@@ -1115,6 +1128,12 @@ components:
           type: ["number", "null"]
         remainingHours:
           type: ["number", "null"]
+        targetStart:
+          type: ["string", "null"]
+          format: date
+        targetEnd:
+          type: ["string", "null"]
+          format: date
         sprintIds:
           type: array
           items:
@@ -1158,6 +1177,12 @@ components:
           type: ["number", "null"]
         remainingHours:
           type: ["number", "null"]
+        targetStart:
+          type: ["string", "null"]
+          format: date
+        targetEnd:
+          type: ["string", "null"]
+          format: date
         sprintId:
           type: ["integer", "null"]
 
@@ -1184,6 +1209,12 @@ components:
           type: ["number", "null"]
         remainingHours:
           type: ["number", "null"]
+        targetStart:
+          type: ["string", "null"]
+          format: date
+        targetEnd:
+          type: ["string", "null"]
+          format: date
 
     IssueSprintAssign:
       type: object

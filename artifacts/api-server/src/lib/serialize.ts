@@ -16,6 +16,11 @@ export function serializeDates<T>(obj: T): T {
   return obj;
 }
 
+export function dateOnly(value: string | Date | null | undefined): string | null | undefined {
+  if (value == null) return value;
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
+
 /** Nullify a joined object if its `id` field is null (LEFT JOIN miss). */
 export function nullifyIfEmpty<T extends { id?: unknown } | null>(
   obj: T

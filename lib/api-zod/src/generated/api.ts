@@ -465,6 +465,8 @@ export const ListIssuesResponseItem = zod.object({
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
   "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish(),
   "sprintIds": zod.array(zod.number()).optional(),
   "comments": zod.array(zod.object({
   "id": zod.number(),
@@ -523,6 +525,8 @@ export const CreateIssueBody = zod.object({
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
   "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish(),
   "sprintId": zod.number().nullish()
 })
 
@@ -575,6 +579,8 @@ export const GetIssueResponse = zod.object({
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
   "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish(),
   "sprintIds": zod.array(zod.number()).optional(),
   "comments": zod.array(zod.object({
   "id": zod.number(),
@@ -630,7 +636,9 @@ export const UpdateIssueBody = zod.object({
   "assigneeId": zod.number().nullish(),
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
-  "remainingHours": zod.number().nullish()
+  "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish()
 })
 
 export const UpdateIssueResponse = zod.object({
@@ -674,6 +682,8 @@ export const UpdateIssueResponse = zod.object({
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
   "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish(),
   "sprintIds": zod.array(zod.number()).optional(),
   "comments": zod.array(zod.object({
   "id": zod.number(),
@@ -773,6 +783,8 @@ export const AssignIssueToSprintResponse = zod.object({
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
   "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish(),
   "sprintIds": zod.array(zod.number()).optional(),
   "comments": zod.array(zod.object({
   "id": zod.number(),
@@ -912,6 +924,11 @@ export const DeleteCommentParams = zod.object({
 /**
  * @summary Global summary — total projects, open issues, sprints, recent activity
  */
+export const GetDashboardSummaryQueryParams = zod.object({
+  "startDate": zod.coerce.date().optional(),
+  "endDate": zod.coerce.date().optional()
+})
+
 export const GetDashboardSummaryResponse = zod.object({
   "totalProjects": zod.number(),
   "openIssues": zod.number(),
@@ -960,6 +977,8 @@ export const GetDashboardSummaryResponse = zod.object({
   "storyPoints": zod.number().nullish(),
   "estimatedHours": zod.number().nullish(),
   "remainingHours": zod.number().nullish(),
+  "targetStart": zod.coerce.date().nullish(),
+  "targetEnd": zod.coerce.date().nullish(),
   "sprintIds": zod.array(zod.number()).optional(),
   "comments": zod.array(zod.object({
   "id": zod.number(),

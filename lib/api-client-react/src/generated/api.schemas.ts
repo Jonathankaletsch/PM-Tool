@@ -335,6 +335,10 @@ export interface IssueDetail {
   estimatedHours?: number | null;
   /** @nullable */
   remainingHours?: number | null;
+  /** @nullable */
+  targetStart?: string | null;
+  /** @nullable */
+  targetEnd?: string | null;
   sprintIds?: number[];
   comments?: Comment[];
   worklogs?: Worklog[];
@@ -379,6 +383,10 @@ export interface IssueInput {
   /** @nullable */
   remainingHours?: number | null;
   /** @nullable */
+  targetStart?: string | null;
+  /** @nullable */
+  targetEnd?: string | null;
+  /** @nullable */
   sprintId?: number | null;
 }
 
@@ -417,6 +425,10 @@ export interface IssueUpdate {
   estimatedHours?: number | null;
   /** @nullable */
   remainingHours?: number | null;
+  /** @nullable */
+  targetStart?: string | null;
+  /** @nullable */
+  targetEnd?: string | null;
 }
 
 export interface IssueSprintAssign {
@@ -514,6 +526,11 @@ assigneeId?: number | null;
  * @nullable
  */
 epicId?: number | null;
+};
+
+export type GetDashboardSummaryParams = {
+startDate?: string;
+endDate?: string;
 };
 
 export type GetResourceCapacityParams = {

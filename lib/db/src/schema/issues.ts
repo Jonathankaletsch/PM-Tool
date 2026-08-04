@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, real, timestamp, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { projectsTable } from "./projects";
@@ -19,6 +19,8 @@ export const issuesTable = pgTable("issues", {
   storyPoints: integer("story_points"),
   estimatedHours: real("estimated_hours"),
   remainingHours: real("remaining_hours"),
+  targetStart: date("target_start", { mode: "string" }),
+  targetEnd: date("target_end", { mode: "string" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

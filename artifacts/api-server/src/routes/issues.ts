@@ -26,7 +26,7 @@ import {
   AssignIssueToSprintBody,
   AssignIssueToSprintResponse,
 } from "@workspace/api-zod";
-import { serializeDates, nullifyIfEmpty } from "../lib/serialize";
+import { serializeDates, nullifyIfEmpty, dateOnly } from "../lib/serialize";
 
 const router: IRouter = Router();
 
@@ -46,6 +46,8 @@ async function buildIssueDetail(issueId: number) {
       storyPoints: issuesTable.storyPoints,
       estimatedHours: issuesTable.estimatedHours,
       remainingHours: issuesTable.remainingHours,
+      targetStart: issuesTable.targetStart,
+      targetEnd: issuesTable.targetEnd,
       createdAt: issuesTable.createdAt,
       updatedAt: issuesTable.updatedAt,
       assignee: {
@@ -195,6 +197,8 @@ router.get("/projects/:projectId/issues", async (req, res): Promise<void> => {
       storyPoints: issuesTable.storyPoints,
       estimatedHours: issuesTable.estimatedHours,
       remainingHours: issuesTable.remainingHours,
+      targetStart: issuesTable.targetStart,
+      targetEnd: issuesTable.targetEnd,
       createdAt: issuesTable.createdAt,
       updatedAt: issuesTable.updatedAt,
       assignee: {
@@ -291,7 +295,13 @@ router.post("/projects/:projectId/issues", async (req, res): Promise<void> => {
 
   const [issue] = await db
     .insert(issuesTable)
-    .values({ ...rest, projectId, issueKey })
+    .values({
+      ...rest,
+      targetStart: dateOnly(rest.targetStart),
+      targetEnd: dateOnly(rest.targetEnd),
+      projectId,
+      issueKey,
+    })
     .returning();
 
   if (sprintId) {
@@ -330,7 +340,12 @@ router.patch("/issues/:issueId", async (req, res): Promise<void> => {
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx
       .update(issuesTable)
-      .set({ ...parsed.data, updatedAt: new Date() })
+      .set({
+        ...parsed.data,
+        targetStart: dateOnly(parsed.data.targetStart),
+        targetEnd: dateOnly(parsed.data.targetEnd),
+        updatedAt: new Date(),
+      })
       .where(eq(issuesTable.id, params.data.issueId))
       .returning();
     return row;
